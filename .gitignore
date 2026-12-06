@@ -1,0 +1,18 @@
+# Build output
+out/
+*.class
+
+# Built jars (rebuild with build.sh)
+*.jar
+
+# Large data and generated files
+data/
+*.hc
+extracted.*
+*.out
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store

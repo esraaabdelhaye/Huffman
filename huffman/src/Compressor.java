@@ -17,7 +17,7 @@ public class Compressor {
 
     public static void compress(Path in, Path out, int n) throws IOException {
         long originalLength = Files.size(in);
-
+        n = (int) Math.min(n, Math.max(1, originalLength));
         BlockMap blocks = new BlockMap(n);
         try (BlockReader reader = new BlockReader(in, n)) {
             reader.forEachBlock(blocks::add);

@@ -6,7 +6,6 @@ import java.nio.file.Paths;
 public class ArgsParser {
 
     public static final int MIN_N = 1;
-    public static final int MAX_N = 255;
 
     public enum Mode {
         COMPRESS,
@@ -28,9 +27,7 @@ public class ArgsParser {
 
     public static int parseBlockSize(String rawN) {
         int n = Integer.parseInt(rawN);
-        if (n < MIN_N || n > MAX_N) {
-            throw new IllegalArgumentException("n must be in range " + MIN_N + ".." + MAX_N + ", got: " + n);
-        }
+        if (n < MIN_N) throw new IllegalArgumentException("n must be at least 1, got: " + n);
         return n;
     }
 

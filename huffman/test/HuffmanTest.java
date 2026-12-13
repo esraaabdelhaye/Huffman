@@ -1,4 +1,5 @@
-import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -6,15 +7,37 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.Random;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class HuffmanTest {
 
-    @TempDir
     Path dir;
+    @BeforeEach
+    void setUp() throws IOException {
+        Path baseDir = Path.of("D:\\junit-temp");
+        Files.createDirectories(baseDir);
+        dir = Files.createTempDirectory(baseDir, "huffman-");
+    }
+
+    @AfterEach
+    void tearDown() throws IOException {
+        if (dir != null && Files.exists(dir)) {
+            try (Stream<Path> walk = Files.walk(dir)) {
+                walk.sorted(Comparator.reverseOrder())
+                        .forEach(path -> {
+                            try {
+                                Files.deleteIfExists(path);
+                            } catch (IOException ignored) {
+                            }
+                        });
+            }
+        }
+    }
 
     private void roundTrip(Path original, int n) throws IOException {
         Path compressed = dir.resolve("data.hc");
@@ -45,6 +68,11 @@ class HuffmanTest {
             "gbbct10_old.seq, 3",
             "gbbct10_old.seq, 4",
             "gbbct10_old.seq, 5",
+            "gbbct10.seq, 1",
+            "gbbct10.seq, 2",
+            "gbbct10.seq, 3",
+            "gbbct10.seq, 4",
+            "gbbct10.seq, 5",
             "Algorithms - Lectures 7 (Greedy algorithms).pdf, 1",
             "Algorithms - Lectures 7 (Greedy algorithms).pdf, 2",
             "Algorithms - Lectures 7 (Greedy algorithms).pdf, 3",

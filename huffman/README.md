@@ -7,7 +7,7 @@ Compresses and decompresses any file using canonical Huffman coding, treating ea
 
 ## How to Run
 
-Requires Java 21 or newer. `n` must be between 1 and 255. Run from the folder that contains the jar (PowerShell).
+Requires Java 21 or newer. `n` must be at least 1. Run from the folder that contains the jar (PowerShell).
 
 ```powershell
 # compress
@@ -20,7 +20,7 @@ java -jar huffman_23010276.jar d "C:\full\path\23010276.2.abc.exe.hc"
 | Mode | Output (same folder as the input) | Prints |
 |---|---|---|
 | Compress | `23010276.<n>.abc.exe.hc` | sizes, ratio, time |
-| Decompress | `extracted.abc.exe` | time |
+| Decompress | `extracted.23010276.<n>.abc.exe` | time |
 
 For large files or large `n`, give Java more memory: `java -Xmx4g -jar ...`
 
@@ -36,11 +36,15 @@ Copy-Item data_structures, in_out, utils -Destination ..\build -Recurse -Force
 jar --create --file ..\huffman_23010276.jar --main-class HuffmanMain -C ..\build .
 ```
 
+## Tests
+
+`test/HuffmanTest.java` uses JUnit 5 and checks that decompressed files match the originals byte for byte. Run it from IntelliJ with the project root as the working directory. The tests on the report files need them in `huffman/test_files/` and are skipped otherwise.
+
 ## Implementation
 
 Compression reads the input twice, in chunks of about 64 KB:
 
-1. Count the frequency of every distinct block using a hash map.
+1. Count the frequency of every distinct block, using an array for `n = 1` and a hash map otherwise.
 2. Build the Huffman tree with a priority queue to get each code length.
 3. Assign canonical codes by sorting on (code length, block bytes).
 4. Write the header, then replace every block by its code.
@@ -51,7 +55,7 @@ The last block is zero-padded if the file size is not divisible by `n`. The orig
 
 | Field | Size (bytes) |
 |---|---|
-| Block size `n` | 1 |
+| Block size `n` | 4 |
 | Original length | 8 |
 | Number of distinct blocks `k` | 4 |
 | For each block: its bytes and code length | `k(n+1)` |
@@ -73,23 +77,42 @@ Ratio = compressed size / original size (lower is better). Our times come from a
 
 | Method | Compressed (bytes) | Ratio | Comp. (ms) | Decomp. (ms) |
 |---|---:|---:|---:|---:|
-| n = 1 | 251,609,349 | 0.5067 | 19,061 | 15,891 |
-| n = 2 | 208,471,353 | 0.4198 | 9,719 | 9,816 |
-| n = 3 | 186,643,614 | 0.3758 | 11,426 | 7,438 |
-| n = 4 | 175,032,681 | **0.3525** | 14,598 | 6,461 |
-| n = 5 | 181,677,252 | 0.3658 | 21,700 | 7,511 |
+| n = 1 | 251,609,352 | 0.5067 | 6,110 | 14,155 |
+| n = 2 | 208,471,356 | 0.4198 | 11,483 | 9,340 |
+| n = 3 | 186,643,617 | 0.3758 | 9,840 | 6,899 |
+| n = 4 | 175,032,684 | **0.3525** | 14,072 | 6,644 |
+| n = 5 | 181,677,255 | 0.3658 | 22,015 | 7,228 |
 | 7-Zip | 115,792,346 | 0.2332 | 153,882 | 3,274 |
 
 ### Greedy Algorithms Lecture PDF (726,100 bytes)
 
 | Method | Compressed (bytes) | Ratio | Comp. (ms) | Decomp. (ms) |
 |---|---:|---:|---:|---:|
-| n = 1 | 685,948 | **0.9447** | 72 | 28 |
-| n = 2 | 815,179 | 1.1227 | 365 | 28 |
-| n = 3 | 1,129,956 | 1.5562 | 267 | 41 |
-| n = 4 | 1,010,193 | 1.3913 | 296 | 28 |
-| n = 5 | 899,405 | 1.2387 | 152 | 19 |
+| n = 1 | 685,951 | **0.9447** | 51 | 33 |
+| n = 2 | 815,182 | 1.1227 | 374 | 35 |
+| n = 3 | 1,129,959 | 1.5562 | 304 | 47 |
+| n = 4 | 1,010,196 | 1.3913 | 163 | 26 |
+| n = 5 | 899,408 | 1.2387 | 122 | 21 |
 | 7-Zip | 509,537 | 0.7017 | 79 | 48 |
+
+### gbbct10.seq (1,487,790,217 bytes)
+
+| Method | Compressed (bytes) | Ratio | Comp. (ms) | Decomp. (ms) |
+|---|---:|---:|---:|---:|
+| n = 1 | 775,465,591 | 0.5212 | 18,870 | 42,985 |
+| n = 2 | 636,070,617 | 0.4275 | 34,050 | 26,173 |
+| n = 3 | 561,200,687 | 0.3772 | 29,085 | 21,020 |
+| n = 4 | 518,061,362 | 0.3482 | 51,319 | 19,867 |
+| n = 5 | 506,800,067 | **0.3406** | 57,564 | 21,899 |
+
+### Optimization for n = 1
+
+There are only 256 possible blocks, so the hash map was replaced by an array indexed by the byte value. Output sizes are unchanged.
+
+| File | Compression before (ms) | After (ms) | Speedup |
+|---|---:|---:|---:|
+| gbbct10_old.seq | 18,261 | 6,110 | 3.0x |
+| gbbct10.seq | 50,431 | 18,870 | 2.7x |
 
 ## Discussion
 
@@ -97,10 +120,12 @@ Ratio = compressed size / original size (lower is better). Our times come from a
 
 For the PDF, only n = 1 reduces the size. At n = 3 there are 242,034 blocks, so the data needs at most about 545 KB, which means at least 585 KB of the 1,130 KB output is header. The ratio falls again for n = 4 and 5, probably because there are fewer blocks and so fewer dictionary entries.
 
+On the larger gbbct10.seq, the ratio was still improving at n = 5 (0.3406), likely because a larger file spreads the dictionary cost over more data.
+
 **Why the files differ.** The sequence file is text with very uneven byte frequencies. PDFs usually hold mostly compressed streams, whose bytes are close to uniform: at n = 1 the PDF needs about 7.56 bits per byte, against 4.05 for the sequence file.
 
-**Comparison with 7-Zip.** 7-Zip's output is about 34% smaller than our best on the sequence file and 26% smaller on the PDF. LZMA2 replaces repeated sequences with references and uses context-based range coding, while our method only uses the frequency of fixed, aligned blocks. On the sequence file 7-Zip took about 10.5 times longer to compress (153.9 s against 14.6 s at n = 4) but decompressed faster (3.3 s against 6.5 s), likely because our decoder works one bit at a time.
+**Comparison with 7-Zip.** 7-Zip's output is about 34% smaller than our best on the sequence file and 26% smaller on the PDF. LZMA2 replaces repeated sequences with references and uses context-based range coding, while our method only uses the frequency of fixed, aligned blocks. On the sequence file 7-Zip took about 10.9 times longer to compress (153.9 s against 14.1 s at n = 4) but decompressed faster (3.3 s against 6.6 s), likely because our decoder works one bit at a time.
 
 ## Conclusion
 
-The best block size was n = 4 for the sequence file and n = 1 for the PDF, so the best `n` depends on the data. A larger block helps only when the savings in the encoded data exceed the cost of the dictionary.
+The best block size was n = 4 for the sequence file and n = 1 for the PDF, while the larger sequence file did best at n = 5, the largest value tested, so the best `n` depends on the data. A larger block helps only when the savings in the encoded data exceed the cost of the dictionary.

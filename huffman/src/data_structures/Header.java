@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * File header layout:
- *   n                 1 byte    #bytes per symbol
+ *   n                 4 byte    #bytes per symbol
  *   originalLength    8 bytes   length of the original file in bytes
  *   distinct          4 bytes   number of symbols that follow
  *   per symbol, in canonical order:
@@ -21,10 +21,8 @@ public record Header(int n, long originalLength, List<byte[]> symbols, int[] cod
 
     public static void write(DataOutputStream out, int n, long originalLength,
                              List<BlockMap.Entry> entries) throws IOException {
-        if (n < 1 || n > 255) {
-            throw new IllegalArgumentException("n must be in range 1..255, got: " + n);
-        }
-        out.writeByte(n);
+        if (n < 1) throw new IllegalArgumentException("invalid n: " + n);
+        out.writeInt(n);
         out.writeLong(originalLength);
         out.writeInt(entries.size());
         for (BlockMap.Entry e : entries) {
@@ -34,7 +32,7 @@ public record Header(int n, long originalLength, List<byte[]> symbols, int[] cod
     }
 
     public static Header read(DataInputStream in) throws IOException {
-        int n = in.readUnsignedByte();
+        int n = in.readInt();
         long originalLength = in.readLong();
         int distinct = in.readInt();
         if (n < 1 || originalLength < 0 || distinct < 0) throw new IOException("corrupt file header");

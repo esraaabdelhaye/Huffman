@@ -21,7 +21,7 @@ public final class BlockReader implements AutoCloseable {
 
     public BlockReader(Path path, int n) throws IOException {
         this.n = n;
-        this.buffer = new byte[(CHUNK_SIZE / n) * n];
+        this.buffer = new byte[Math.max(1, CHUNK_SIZE / n) * n];
         this.in = Files.newInputStream(path);
     }
 

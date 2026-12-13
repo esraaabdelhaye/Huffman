@@ -1,71 +1,55 @@
 package utils;
 
-import datastructures.Node;
-import datastructures.Symbol;
-import datastructures.Tree;
-import lombok.NoArgsConstructor;
+import data_structures.BlockMap;
+import data_structures.Header;
+import data_structures.Node;
 
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.PriorityQueue;
+import java.util.*;
 
-public class TreeBuilder {
+public final class Builder {
 
-    public static Tree buildTree(Map<Symbol, Integer> frequencyMap) {
-        Tree tree = new Tree();
-        tree.setFrequencyMap(frequencyMap);
+    public static List<BlockMap.Entry> assignCodes(List<BlockMap.Entry> entries) {
+        List<BlockMap.Entry> list = new ArrayList<>(entries);
+        if (list.isEmpty()) return list;
 
-        if (frequencyMap == null || frequencyMap.isEmpty()) {
-            tree.setRoot(null);
-            return tree;
+        setCodeLengths(list);
+        list.sort((a, b) -> a.codeLength != b.codeLength
+                ? Integer.compare(a.codeLength, b.codeLength)
+                : Arrays.compareUnsigned(a.symbol, b.symbol));
+
+        long code = 0;
+        int prevLength = list.getFirst().codeLength;
+        for (BlockMap.Entry e : list) {
+            code <<= (e.codeLength - prevLength);
+            e.code = code;
+            code++;
+            prevLength = e.codeLength;
         }
-
-        PriorityQueue<Node> pq = new PriorityQueue<>(Comparator.comparingInt(node -> node.frequency));
-
-        for (Map.Entry<Symbol, Integer> entry : frequencyMap.entrySet()) {
-            pq.add(new Node(entry.getValue(), entry.getKey(), null, null));
-        }
-
-        while (pq.size() > 1) {
-            Node right = pq.poll();
-            Node left = pq.poll();
-            Node parent = new Node(left.frequency + right.frequency, null, left, right);
-            pq.add(parent);
-        }
-
-        tree.setRoot(pq.poll());
-        return tree;
+        return list;
     }
 
-
-    public static Map<Symbol, String> buildEncodingMap(Tree tree) {
-        Map<Symbol, String> encodingMap = new HashMap<>();
-        if (tree == null || tree.getRoot() == null) {
-            return encodingMap;
-        }
-
-        // If the tree has only a single distinct symbol, assign "0" so it has a valid non-empty code
-        if (tree.getRoot().isLeaf()) {
-            encodingMap.put(tree.getRoot().symbol, "0");
-            return encodingMap;
-        }
-
-        buildEncodingMap(tree.getRoot(), encodingMap, "");
-        return encodingMap;
-    }
-
-    private static void buildEncodingMap(Node current, Map<Symbol, String> encodingMap, String code) {
-        if (current == null) {
+    private static void setCodeLengths(List<BlockMap.Entry> list) {
+        if (list.size() == 1) {
+            list.getFirst().codeLength = 1;
             return;
         }
+        PriorityQueue<Node> queue = new PriorityQueue<>(list.size(), Comparator.comparingLong((Node node) -> node.frequency));
+        for (BlockMap.Entry e : list) queue.add(new Node(e));
+        while (queue.size() > 1) queue.add(new Node(queue.poll(), queue.poll()));
 
-        if (current.isLeaf()) {
-            encodingMap.put(current.symbol, code);
-            return;
+        Deque<Node> stack = new ArrayDeque<>();
+        stack.push(queue.poll());
+        while (!stack.isEmpty()) {
+            Node node = stack.pop();
+            if (node.isLeaf()) {
+                if (node.depth > Header.MAX_CODE_LENGTH)
+                    throw new IllegalStateException("Code too long: " + node.depth);
+                node.entry.codeLength = node.depth;
+            } else {
+                node.left.depth = node.right.depth = node.depth + 1;
+                stack.push(node.left);
+                stack.push(node.right);
+            }
         }
-
-        buildEncodingMap(current.right, encodingMap, code + "0");
-        buildEncodingMap(current.left, encodingMap, code + "1");
     }
 }

@@ -1,4 +1,4 @@
-package utils;
+package in_out;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -6,13 +6,13 @@ import java.io.OutputStream;
 
 public class BitWriter implements AutoCloseable {
 
-    private static final int BUFFER_SIZE = 65536;
+    private static final int BUFFER_SIZE = 65536;     // 64KB
 
     private final OutputStream out;
     private final byte[] buffer = new byte[BUFFER_SIZE];
     private int bufferPos = 0;
     private long bitBuffer = 0;
-    private int bitCount = 0; // always < 8 between calls
+    private int bitCount = 0;
 
     public BitWriter(OutputStream out) {
         this.out = out;

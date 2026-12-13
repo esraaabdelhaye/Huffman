@@ -1,11 +1,11 @@
-package utils;
+package in_out;
 
 import java.io.IOException;
 import java.io.InputStream;
 
 public class BitReader {
 
-    private static final int BUFFER_SIZE = 65536;
+    private static final int BUFFER_SIZE = 65536;   //64KB
 
     private final InputStream in;
     private final byte[] buffer = new byte[BUFFER_SIZE];

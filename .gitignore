@@ -2,8 +2,6 @@
 out/
 *.class
 
-# Built jars (rebuild with build.sh)
-*.jar
 
 # Large data and generated files
 data/
@@ -16,3 +14,7 @@ extracted.*
 *.iml
 .vscode/
 .DS_Store
+
+
+huffman/test_files/
+huffman/test

@@ -40,30 +40,13 @@ public class ArgsParser {
         return parent.resolve(outName);
     }
 
-    public static Path resolveDecompressedPath(Path input, String id) {
+    public static Path resolveDecompressedPath(Path input) {
         Path parent = getParentPath(input);
-        String baseName = extractBaseName(input, id);
-        return parent.resolve("extracted." + baseName);
-    }
-
-    public static String extractBaseName(Path input, String id) {
-        String fileName = input.getFileName().toString();
-        if (!fileName.endsWith(".hc")) {
-            throw new IllegalArgumentException("Expected a .hc file, got: " + fileName);
+        String name = input.getFileName().toString();
+        if (!name.endsWith(".hc")) {
+            throw new IllegalArgumentException("Expected a .hc file, got: " + name);
         }
-
-        String baseName = fileName.substring(0, fileName.length() - 3);
-        String prefix = id + ".";
-        if (baseName.startsWith(prefix)) {
-            int secondDot = baseName.indexOf('.', prefix.length());
-            if (secondDot != -1) {
-                String nPart = baseName.substring(prefix.length(), secondDot);
-                if (nPart.matches("\\d+")) {
-                    baseName = baseName.substring(secondDot + 1);
-                }
-            }
-        }
-        return baseName;
+        return parent.resolve("extracted." + name.substring(0, name.length() - 3));
     }
 
     private static Path getParentPath(Path input) {

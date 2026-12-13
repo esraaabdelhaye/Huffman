@@ -41,7 +41,7 @@ public class HuffmanMain {
     }
 
     private static void decompress(Path in) throws IOException {
-        Path out = ArgsParser.resolveDecompressedPath(in, ID);
+        Path out = ArgsParser.resolveDecompressedPath(in);
         long start = System.nanoTime();
         Decompressor.decompress(in, out);
         long millis = (System.nanoTime() - start) / 1_000_000;
